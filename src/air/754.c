@@ -168,10 +168,8 @@ const airFloat airFloatNegInf = {0xff800000}; /* why does solaris whine? */
 
 float
 airFPPartsToVal_f(unsigned int sign, unsigned int expo, unsigned int mant) {
-  airFloat af;
 
-  af.i = PARTSHIFT_F(sign, expo, mant);
-  return af.f;
+  return _airBits2Float(PARTSHIFT_F(sign, expo, mant));
 }
 
 double
@@ -179,20 +177,16 @@ airFPPartsToVal_d(unsigned int sign,
                   unsigned int expo,
                   unsigned int mant0,
                   unsigned int mant1) {
-  airDouble ad;
 
-  ad.i = PARTSHIFT_D(sign, expo, mant0, mant1);
-  return ad.d;
+  return _airBits2Double(PARTSHIFT_D(sign, expo, mant0, mant1));
 }
 
 void
 airFPValToParts_f(unsigned int *signP, unsigned int *expoP, unsigned int *mantP,
                   float v) {
-  airFloat af;
   unsigned int ui;
 
-  af.f = v;
-  ui = af.i;
+  ui = _airFloat2Bits(v);
   *mantP = ui & ((1u << 23) - 1);
   ui >>= 23;
   *expoP = ui & ((1u << 8) - 1);
@@ -203,11 +197,9 @@ airFPValToParts_f(unsigned int *signP, unsigned int *expoP, unsigned int *mantP,
 void
 airFPValToParts_d(unsigned int *signP, unsigned int *expoP, unsigned int *mant0P,
                   unsigned int *mant1P, double v) {
-  airDouble ad;
   airULLong ui;
 
-  ad.d = v;
-  ui = ad.i;
+  ui = _airDouble2Bits(v);
   *mant1P = AIR_UINT(ui & ((AIR_ULLONG(1) << 32) - 1));
   ui >>= 32;
   *mant0P = AIR_UINT(ui & ((AIR_ULLONG(1) << 20) - 1));
@@ -224,7 +216,6 @@ airFPValToParts_d(unsigned int *signP, unsigned int *expoP, unsigned int *mant0P
 */
 float
 airFPGen_f(int cls) {
-  airFloat af;
   unsigned int sign, expo, mant;
 
 #define SET_SEM(ss, ee, mm)                                                             \
@@ -268,10 +259,7 @@ airFPGen_f(int cls) {
     break;
   }
 #undef SET_SEM
-  af.i = PARTSHIFT_F(sign, expo, mant);
-  /* printf("%s(0x%x, 0x%x, 0x%x) = 0x%x -> %.9g\n", __func__, sign, expo, mant, af.i,
-         af.f); */
-  return af.f;
+  return _airBits2Float(PARTSHIFT_F(sign, expo, mant));
 }
 
 /*
@@ -281,7 +269,6 @@ airFPGen_f(int cls) {
 */
 double
 airFPGen_d(int cls) {
-  airDouble ad;
   unsigned int sign, expo, mant0, mant1;
 
 #define SET_SEM(ss, ee, m0, m1)                                                         \
@@ -327,8 +314,7 @@ airFPGen_d(int cls) {
     break;
   }
 #undef SET_SEM
-  ad.i = PARTSHIFT_D(sign, expo, mant0, mant1);
-  return ad.d;
+  return _airBits2Double(PARTSHIFT_D(sign, expo, mant0, mant1));
 }
 
 static int
@@ -485,11 +471,9 @@ airIsInf_d(double d) {
 */
 int
 airExists(double val) {
-  airDouble ad;
   airULLong ui;
 
-  ad.d = val;
-  ui = ad.i;
+  ui = _airDouble2Bits(val);
   ui >>= 52;
   return 0x7ff != AIR_UINT(ui & 0x7ff);
 }
@@ -513,15 +497,14 @@ airNaN(void) {
 void
 airFPFprintf_f(FILE *file, float val) {
   int i, cls;
-  unsigned int sign, expo, mant;
-  airFloat af;
+  unsigned int sign, expo, mant, bits;
 
   if (file) {
-    af.f = val;
+    bits = _airFloat2Bits(val);
     airFPValToParts_f(&sign, &expo, &mant, val);
     cls = airFPClass_f(val);
     fprintf(file, "%.9g (class %d=%s) 0x%08x = ", (double)val, cls,
-            airEnumStr(airFPClass_ae, cls), af.i);
+            airEnumStr(airFPClass_ae, cls), bits);
     fprintf(file, "sign:0x%x, expo:0x%02x, mant:0x%06x = \n", sign, expo, mant);
     fprintf(file, " S [ . . Exp . . ] "
                   "[ . . . . . . . . . Mant. . . . . . . . . . ]\n");
@@ -545,12 +528,10 @@ void
 airFPFprintf_d(FILE *file, double val) {
   int i, cls;
   unsigned int sign, expo, mant0, mant1, half0, half1;
-  airDouble ad;
   airULLong ui;
 
   if (file) {
-    ad.d = val;
-    ui = ad.i;
+    ui = _airDouble2Bits(val);
     half1 = AIR_UINT(ui & 0xffffffff);
     ui >>= 32;
     half0 = AIR_UINT(ui & 0xffffffff);

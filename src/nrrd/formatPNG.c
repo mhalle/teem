@@ -340,6 +340,11 @@ formatPNG_read(FILE *file, Nrrd *nrrd, NrrdIoState *nio) {
   }
   /* set up row pointers */
   row = (png_bytep *)malloc(sizeof(png_bytep) * height);
+  if (!row) {
+    png_destroy_read_struct(&png, &info, NULL);
+    biffAddf(NRRD, "%s: couldn't allocate row pointers", me);
+    return 1;
+  }
   for (hi = 0; hi < height; hi++) {
     row[hi] = &((png_bytep)nrrd->data)[hi * rowsize];
   }
@@ -388,6 +393,7 @@ formatPNG_read(FILE *file, Nrrd *nrrd, NrrdIoState *nio) {
       plain:
         if (!ret) {
           if (nrrdCommentAdd(nrrd, nio->line)) {
+            free(row);
             png_destroy_read_struct(&png, &info, NULL);
             biffAddf(NRRD, "%s: couldn't add comment", me);
             return 1;
@@ -399,6 +405,7 @@ formatPNG_read(FILE *file, Nrrd *nrrd, NrrdIoState *nio) {
       c = airStrtok(txt[i].text, "\n", &p);
       while (c) {
         if (nrrdCommentAdd(nrrd, c)) {
+          free(row);
           png_destroy_read_struct(&png, &info, NULL);
           biffAddf(NRRD, "%s: couldn't add comment", me);
           return 1;
@@ -407,6 +414,7 @@ formatPNG_read(FILE *file, Nrrd *nrrd, NrrdIoState *nio) {
       }
     } else {
       if (nrrdKeyValueAdd(nrrd, txt[i].key, txt[i].text)) {
+        free(row);
         png_destroy_read_struct(&png, &info, NULL);
         biffAddf(NRRD, "%s: couldn't add key/value pair", me);
         return 1;
@@ -544,6 +552,11 @@ formatPNG_write(FILE *file, const Nrrd *nrrd, NrrdIoState *nio) {
     txt = NULL;
   } else {
     txt = AIR_CAST(png_text *, calloc(numtxt, sizeof(png_text)));
+    if (!txt) {
+      png_destroy_write_struct(&png, &info);
+      biffAddf(NRRD, "%s: couldn't allocate text chunk array", me);
+      return 1;
+    }
     /* add nrrd fields to the text chunk */
     txtidx = 0;
     for (fi = nrrdField_unknown + 1; fi < nrrdField_last; fi++) {
@@ -577,6 +590,16 @@ formatPNG_write(FILE *file, const Nrrd *nrrd, NrrdIoState *nio) {
       }
       ttSize += 1; /* +1 for '\0' */
       tt = txt[txtidx].text = (png_charp)malloc(ttSize);
+      if (!tt) {
+        for (jj = 0; jj < txtidx; jj++) {
+          txt[jj].key = (char *)airFree(txt[jj].key);
+          txt[jj].text = (char *)airFree(txt[jj].text);
+        }
+        free(txt);
+        png_destroy_write_struct(&png, &info);
+        biffAddf(NRRD, "%s: couldn't allocate comment text", me);
+        return 1;
+      }
       tt[0] = '\0';
       for (jj = 0; jj < nrrd->cmtArr->len; jj++) {
         SN_PRINTF(tt, ttSize, "%s\n", nrrd->cmt[jj]);
@@ -593,6 +616,18 @@ formatPNG_write(FILE *file, const Nrrd *nrrd, NrrdIoState *nio) {
   }
   /* set up row pointers */
   row = (png_bytep *)malloc(sizeof(png_bytep) * height);
+  if (!row) {
+    if (txt) {
+      for (jj = 0; jj < numtxt; jj++) {
+        txt[jj].key = (char *)airFree(txt[jj].key);
+        txt[jj].text = (char *)airFree(txt[jj].text);
+      }
+      free(txt);
+    }
+    png_destroy_write_struct(&png, &info);
+    biffAddf(NRRD, "%s: couldn't allocate row pointers", me);
+    return 1;
+  }
   for (hi = 0; hi < height; hi++) {
     row[hi] = &((png_bytep)nrrd->data)[hi * rowsize];
   }

@@ -190,35 +190,35 @@ static float nFclampUS(FL v) { return AIR_CLAMP(     0,    v, USHRT_MAX); }
 /* clang-format on */
 static float
 nFclampJN(FL v) {
-  airFloat umax, umin; /* float, uint union */
-  umax.f = (float)INT_MAX;
-  umax.i -= 1; /* decrease by one ULP */
-  umin.f = (float)INT_MIN;
-  umin.i += 1;
-  return AIR_CLAMP(umin.f, v, umax.f);
+  unsigned int umax_bits, umin_bits;
+  umax_bits = _airFloat2Bits((float)INT_MAX);
+  umax_bits -= 1; /* decrease by one ULP */
+  umin_bits = _airFloat2Bits((float)INT_MIN);
+  umin_bits += 1;
+  return AIR_CLAMP(_airBits2Float(umin_bits), v, _airBits2Float(umax_bits));
 }
 static float
 nFclampUI(FL v) {
-  airFloat umax; /* float, uint union */
-  umax.f = (float)UINT_MAX;
-  umax.i -= 1;
-  return AIR_CLAMP(0, v, umax.f);
+  unsigned int umax_bits;
+  umax_bits = _airFloat2Bits((float)UINT_MAX);
+  umax_bits -= 1;
+  return AIR_CLAMP(0, v, _airBits2Float(umax_bits));
 }
 static float
 nFclampLL(FL v) { /* HEY copy-pasta from above */
-  airFloat umax, umin;
-  umax.f = (float)NRRD_LLONG_MAX;
-  umax.i -= 1;
-  umin.f = (float)NRRD_LLONG_MIN;
-  umin.i += 1;
-  return AIR_CLAMP(umin.f, v, umax.f);
+  unsigned int umax_bits, umin_bits;
+  umax_bits = _airFloat2Bits((float)NRRD_LLONG_MAX);
+  umax_bits -= 1;
+  umin_bits = _airFloat2Bits((float)NRRD_LLONG_MIN);
+  umin_bits += 1;
+  return AIR_CLAMP(_airBits2Float(umin_bits), v, _airBits2Float(umax_bits));
 }
 static float
 nFclampUL(FL v) {
-  airFloat umax;
-  umax.f = (float)NRRD_ULLONG_MAX;
-  umax.i -= 1;
-  return AIR_CLAMP(0, v, umax.f);
+  unsigned int umax_bits;
+  umax_bits = _airFloat2Bits((float)NRRD_ULLONG_MAX);
+  umax_bits -= 1;
+  return AIR_CLAMP(0, v, _airBits2Float(umax_bits));
 }
 static float
 nFclampFL(FL v) {
@@ -250,19 +250,19 @@ static double nDclampUI(DB v) { return AIR_CLAMP(     0,    v, UINT_MAX);  }
 /* clang-format on */
 static double
 nDclampLL(DB v) { /* HEY copy-pasta from above */
-  airDouble umax, umin;
-  umax.d = (double)NRRD_LLONG_MAX;
-  umax.i -= 1;
-  umin.d = (double)NRRD_LLONG_MIN;
-  umin.i += 1;
-  return AIR_CLAMP(umin.d, v, umax.d);
+  airULLong umax_bits, umin_bits;
+  umax_bits = _airDouble2Bits((double)NRRD_LLONG_MAX);
+  umax_bits -= 1;
+  umin_bits = _airDouble2Bits((double)NRRD_LLONG_MIN);
+  umin_bits += 1;
+  return AIR_CLAMP(_airBits2Double(umin_bits), v, _airBits2Double(umax_bits));
 }
 static double
 nDclampUL(DB v) {
-  airDouble umax;
-  umax.d = (double)NRRD_ULLONG_MAX;
-  umax.i -= 1;
-  return AIR_CLAMP(0, v, umax.d);
+  airULLong umax_bits;
+  umax_bits = _airDouble2Bits((double)NRRD_ULLONG_MAX);
+  umax_bits -= 1;
+  return AIR_CLAMP(0, v, _airBits2Double(umax_bits));
 }
 static double
 nDclampFL(DB v) {

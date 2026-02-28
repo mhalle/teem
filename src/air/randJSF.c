@@ -192,7 +192,6 @@ airJSFRandUni_f(airJSFRand *rng) {
   unsigned int expo = 126, /* one less than bias => values in [0.5,1) */
     nz,                    /* number of leading zeros seen */
     val;
-  airFloat ret;
 
   val = airJSFRandVal(rng);
   while (!val && expo > 32) {
@@ -215,10 +214,9 @@ airJSFRandUni_f(airJSFRand *rng) {
   if (nz > 8) {
     val = airJSFRandVal(rng);
   }
-  ret.i = ((expo << 23)       /* move expo up past frac */
-           | (val & 0x7fffff) /* lo 23 bits of val */
+  return _airBits2Float((expo << 23)       /* move expo up past frac */
+                        | (val & 0x7fffff) /* lo 23 bits of val */
   );
-  return ret.f;
 }
 
 float
@@ -226,7 +224,6 @@ airJSFRandBiUni_f(airJSFRand *rng) {
   /* HEY copy-pasta (minus comments) from above,
   but now we use more bit of randomness to set the sign */
   unsigned int expo = 126, nz, val;
-  airFloat ret;
 
   val = airJSFRandVal(rng);
   while (!val && expo > 32) {
@@ -238,18 +235,16 @@ airJSFRandBiUni_f(airJSFRand *rng) {
   if (nz > 7) { /* vs 8 above; need 24 bits of randomness */
     val = airJSFRandVal(rng);
   }
-  ret.i = (((val & 0x800000) << 8) /* 24th bit of val, move up 8 to 32nd bit */
-           | (expo << 23)          /* move expo up past frac */
-           | (val & 0x7fffff)      /* low 23 bits of val */
+  return _airBits2Float(((val & 0x800000) << 8) /* 24th bit of val, move up 8 to 32nd bit */
+                        | (expo << 23)          /* move expo up past frac */
+                        | (val & 0x7fffff)      /* low 23 bits of val */
   );
-  return ret.f;
 }
 
 double
 airJSFRandUni_d(airJSFRand *rng) {
   /* HEY more mostly uncommented copy-pasta from airJSFRandUni_f above */
   unsigned int expo = 1022 /* one less than bias */, nz, val, rlo;
-  airDouble ret;
 
   val = airJSFRandVal(rng);
   while (!val && expo > 32) {
@@ -270,18 +265,16 @@ airJSFRandUni_d(airJSFRand *rng) {
   if (nz > 11) {
     val = airJSFRandVal(rng);
   }
-  ret.i = (((airULLong)expo) << 52              /* move expo up past frac */
-           | ((airULLong)(val & 0xfffff)) << 32 /* lo 20 bits of rng, moved up 32 */
-           | rlo                                /* lo 32 bits */
+  return _airBits2Double(((airULLong)expo) << 52              /* move expo up past frac */
+                         | ((airULLong)(val & 0xfffff)) << 32 /* lo 20 bits of rng, moved up 32 */
+                         | rlo                                /* lo 32 bits */
   );
-  return ret.d;
 }
 
 double
 airJSFRandBiUni_d(airJSFRand *rng) {
   /* HEY yet more uncommented copy-pasta */
   unsigned int expo = 1022, nz, val, rlo;
-  airDouble ret;
 
   val = airJSFRandVal(rng);
   while (!val && expo > 32) {
@@ -295,12 +288,11 @@ airJSFRandBiUni_d(airJSFRand *rng) {
     val = airJSFRandVal(rng);
   }
   /* sign is 21st bit of rng, moved up 11 to 32nd, and then up 32 to 64rth */
-  ret.i = (((airULLong)((val & 0x100000) << 11)) << 32
-           | ((airULLong)expo) << 52            /* move expo up past frac */
-           | ((airULLong)(val & 0xfffff)) << 32 /* lo 20 bits of rng, moved up 32 */
-           | rlo                                /* lo 32 bits */
+  return _airBits2Double(((airULLong)((val & 0x100000) << 11)) << 32
+                         | ((airULLong)expo) << 52            /* move expo up past frac */
+                         | ((airULLong)(val & 0xfffff)) << 32 /* lo 20 bits of rng, moved up 32 */
+                         | rlo                                /* lo 32 bits */
   );
-  return ret.d;
 }
 
 /* Polar Box–Muller
