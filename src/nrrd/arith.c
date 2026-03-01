@@ -426,7 +426,6 @@ static double
 nbinaryOpULPDistance(double dA, double dB) {
   float A, B;
   int Anf, Bnf;
-  airFloat FA, FB;
   double ret = 0; /* is always set, but compiler might still warn */
   unsigned int maxd, Ai, Bi;
   A = AIR_CAST(float, dA);
@@ -441,10 +440,8 @@ nbinaryOpULPDistance(double dA, double dB) {
   switch (Anf + Bnf) {
   case 0:
     /* both values finite; computing distance is straightforward */
-    FA.f = fabsf(A);
-    FB.f = fabsf(B);
-    Ai = FA.i;
-    Bi = FB.i;
+    Ai = _airFloat2Bits(fabsf(A));
+    Bi = _airFloat2Bits(fabsf(B));
     if ((A >= 0) == (B >= 0)) {
       /* easy case: two finite values of same sign */
       unsigned int diff = Ai > Bi ? Ai - Bi : Bi - Ai;

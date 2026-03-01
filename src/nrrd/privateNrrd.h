@@ -40,9 +40,40 @@
 #endif
 /* ---- END non-NrrdIO */
 
+#include <string.h> /* for memcpy in FP bit helpers below */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* NOTE: these FP bit helpers copy-pasta'd to other private<Lib>.h files.
+   memcpy-based IEEE 754 type punning: well-defined in C99/C11, replacing
+   union member access that causes miscompilation on ARM64 with strict
+   aliasing. */
+static inline unsigned int
+_airFloat2Bits(float f) {
+  unsigned int bits;
+  memcpy(&bits, &f, sizeof(bits));
+  return bits;
+}
+static inline float
+_airBits2Float(unsigned int bits) {
+  float f;
+  memcpy(&f, &bits, sizeof(f));
+  return f;
+}
+static inline airULLong
+_airDouble2Bits(double d) {
+  airULLong bits;
+  memcpy(&bits, &d, sizeof(bits));
+  return bits;
+}
+static inline double
+_airBits2Double(airULLong bits) {
+  double d;
+  memcpy(&d, &bits, sizeof(d));
+  return d;
+}
 
 /* NOTE: these SN_,ASP1_ string macros copy-pasta'd to other private<Lib>.h files:
    SN_INCR: safely increments STR arg to point '\0'-termination of STR
